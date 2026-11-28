@@ -1,19 +1,19 @@
 // Reto final · Teatro de las emociones
+// Preparan la historia, cada equipo actúa y el profe pone estrellas.
 import { useState } from 'react';
 import { decir, sfx } from '../audio';
 import { Cara, Icono, Ilustracion } from '../arte';
-import { HERRAMIENTAS, PARADAS, TEATRO, TIEMPOS, type Emo } from '../data';
+import { HERRAMIENTAS, PARADAS, TEATRO, TIEMPOS, VOZ, type Emo } from '../data';
 import type { Api } from '../juego';
-import { BotonVoz, Calificar, Hud, Presentacion, Punto, Reloj, Resultado, useReloj } from '../piezas';
+import { Arte, Calificar, Guia, Hud, Presentacion, Punto, Reloj, Resultado, useReloj } from '../piezas';
 
-const RETO = 'Preparen una historia corta. En ella debe aparecer el habitante que inventaron en el Reto 1, que enfrenta una emoción y la maneja con una herramienta mágica.';
 const PUBLICO: Emo[] = ['alegria', 'calma', 'tristeza', 'miedo'];
 
 export function RetoFinal({ api }: { api: Api }) {
   const [fase, setFase] = useState<'pres' | 'preparar' | 'actuar' | 'calificar' | 'fin'>('pres');
   const [equipo, setEquipo] = useState(0);
-  const preparar = useReloj(TIEMPOS.prepararTeatro, () => decir('¡Se acabó el tiempo! Que empiece la función.'));
-  const actuar = useReloj(TIEMPOS.actuarTeatro, () => decir('¡Tiempo! Un aplauso para el equipo.'));
+  const preparar = useReloj(TIEMPOS.prepararTeatro, () => decir(VOZ.tiempo));
+  const actuar = useReloj(TIEMPOS.actuarTeatro, () => decir(VOZ.rfAplauso));
   const e = api.equipos[equipo];
   const cerrado = fase === 'calificar';
 
@@ -22,7 +22,6 @@ export function RetoFinal({ api }: { api: Api }) {
     actuar.reiniciar();
     setFase('actuar');
     sfx.telon();
-    decir(`En escena: ${api.equipos[i].nombre}`);
   };
 
   const guardar = (puntos: number, orig: number) => {
@@ -41,18 +40,13 @@ export function RetoFinal({ api }: { api: Api }) {
 
       {(fase === 'pres' || fase === 'preparar') && (
         <div className="teatro-centro">
-          <h1 className="tit trazo teatro-titulo">Teatro de las emociones</h1>
-          <div className="fila">
-            <div className="pastilla amarilla">1 · Preparar la historia · 5 minutos</div>
-            <div className="pastilla hueca">2 · Actuar · 2 minutos</div>
-          </div>
+          <Guia texto="Preparen una historia corta." voz={VOZ.rfGuia} activa={fase === 'preparar'} />
           <div className="teatro-fila">
-            <Reloj r={preparar} etiqueta="para preparar" t={190} />
-            <div className="tarjeta teatro-lista">
-              <h2 className="tit">En su historia debe aparecer:</h2>
+            <Reloj r={preparar} etiqueta="para preparar" t={176} />
+            <div className="teatro-pasos">
               {TEATRO.map((t, i) => (
-                <div className="teatro-item" key={i}>
-                  {t.arte === 'sorpresa' ? <Cara emo="sorpresa" t={58} /> : <Ilustracion id={t.arte} />}
+                <div className="tarjeta teatro-paso" key={i} style={{ animationDelay: `${0.2 + i * 0.15}s` }}>
+                  <Arte arte={t.arte} t={104} />
                   <span>{t.texto}</span>
                 </div>
               ))}
@@ -65,31 +59,32 @@ export function RetoFinal({ api }: { api: Api }) {
               </button>
             ))}
           </div>
-          <div className="fila">
-            <BotonVoz texto={RETO} etiqueta="Escuchar el reto" />
-            <button className="btn" onClick={() => { preparar.pausar(); aEscena(0); }}>
-              <Icono n="jugar" t={28} /> ¡Empieza la función!
-            </button>
-          </div>
+          <button className="btn grande" onClick={() => { preparar.pausar(); aEscena(0); }}>
+            <Icono n="jugar" t={32} /> ¡Empieza la función!
+          </button>
         </div>
       )}
 
       {fase === 'actuar' && (
-        <div className="teatro-centro escena-viva" key={equipo}>
-          <div className="pastilla amarilla">2 · Actuar · 2 minutos</div>
-          <h1 className="tit trazo teatro-titulo">
-            En escena: {e.nombre}
-          </h1>
+        <div className="teatro-centro" key={equipo}>
+          <Guia texto={`¡Al escenario, ${e.nombre}!`} voz={VOZ.rfEscena[equipo]} />
           <div className="teatro-fila">
-            <Reloj r={actuar} etiqueta="de función" t={210} />
-            <div className="tarjeta teatro-lista angosta">
-              <h2 className="tit">
-                <Punto e={e} i={equipo} t={40} /> ¡Luces y acción!
-              </h2>
-              <p>Toquen el reloj para empezar la función. Los demás equipos son el público.</p>
-              <button className="btn" onClick={() => { actuar.pausar(); sfx.telon(); setFase('calificar'); }}>
-                Terminó la función <Icono n="flecha" t={26} />
-              </button>
+            <Reloj r={actuar} etiqueta="de función" t={200} />
+            <div className="tarjeta teatro-escena">
+              <div className="mostrar-equipo" style={{ background: e.color }}>
+                <Punto e={e} i={equipo} t={56} />
+                <span className="tit">{e.nombre}</span>
+              </div>
+              {actuar.activo || actuar.resta < TIEMPOS.actuarTeatro ? (
+                <button className="btn grande" onClick={() => { actuar.pausar(); sfx.telon(); decir(VOZ.rfAplauso); setFase('calificar'); }}>
+                  ¡Terminamos! <Icono n="flecha" t={30} />
+                </button>
+              ) : (
+                <button className="btn grande pulso" onClick={() => { sfx.bien(); actuar.iniciar(); }}>
+                  <Icono n="jugar" t={32} /> ¡Acción!
+                </button>
+              )}
+              <p>Los demás equipos son el público.</p>
             </div>
           </div>
         </div>
@@ -97,7 +92,7 @@ export function RetoFinal({ api }: { api: Api }) {
 
       {fase === 'calificar' && (
         <div className="teatro-calificar">
-          <Calificar key={equipo} equipo={e} indice={equipo} boton={equipo + 1 < api.equipos.length ? 'Guardar y seguir' : 'Guardar puntos'} alGuardar={guardar} />
+          <Calificar key={equipo} equipo={e} indice={equipo} boton={equipo + 1 < api.equipos.length ? 'Siguiente equipo' : 'Guardar puntos'} alGuardar={guardar} />
         </div>
       )}
 
@@ -112,7 +107,6 @@ export function RetoFinal({ api }: { api: Api }) {
       {fase === 'pres' && (
         <Presentacion
           etapa={4}
-          caras={['alegria', 'sorpresa', 'calma']}
           alEmpezar={() => {
             setFase('preparar');
             preparar.iniciar();

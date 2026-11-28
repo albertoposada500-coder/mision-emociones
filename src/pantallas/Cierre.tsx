@@ -2,7 +2,7 @@
 import { useEffect } from 'react';
 import { decir, sfx } from '../audio';
 import { Cara, Estrella, Icono } from '../arte';
-import { REFLEXION } from '../data';
+import { REFLEXION, VOZ } from '../data';
 import { ranking, total, type Api } from '../juego';
 import { Confeti, Controles, Punto } from '../piezas';
 
@@ -13,15 +13,14 @@ export function Cierre({ api, alRepetir }: { api: Api; alRepetir: () => void }) 
   const orden = ranking(api.equipos);
   const podio = orden.slice(0, 3);
   const demas = orden.slice(3);
-  const ganador = api.equipos[orden[0]];
   // En el podio el primer lugar va en el centro
   const vista = podio.length === 3 ? [1, 0, 2] : podio.length === 2 ? [1, 0] : [0];
 
   useEffect(() => {
     sfx.fanfarria();
-    const id = window.setTimeout(() => decir(`¡Misión cumplida! El equipo con más puntos es ${ganador.nombre}. ¡Un aplauso para todos los exploradores!`), 1200);
+    const id = window.setTimeout(() => decir(VOZ.cierre), 1200);
     return () => clearTimeout(id);
-  }, [ganador.nombre]);
+  }, []);
 
   return (
     <div className="pantalla cierre">

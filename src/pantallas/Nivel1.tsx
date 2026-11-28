@@ -2,9 +2,9 @@
 import { useEffect, useState } from 'react';
 import { decir, sfx } from '../audio';
 import { Cara, Icono, Ilustracion } from '../arte';
-import { EMOCIONES, ORDEN_EMOS, PARADAS, SITUACIONES, TIEMPOS, type Emo } from '../data';
+import { EMOCIONES, ORDEN_EMOS, PARADAS, SITUACIONES, TIEMPOS, VOZ, alAzar, type Emo } from '../data';
 import { mmss, type Api } from '../juego';
-import { BotonVoz, Flotante, Hud, Presentacion, Punto, Resultado, useArrastre, useReloj } from '../piezas';
+import { Flotante, Guia, Hud, ManoDemo, Presentacion, Punto, Resultado, useArrastre, useReloj } from '../piezas';
 
 export function Nivel1({ api }: { api: Api }) {
   const n = api.equipos.length;
@@ -15,11 +15,11 @@ export function Nivel1({ api }: { api: Api }) {
   const [error, setError] = useState<string | null>(null);
   const [acierto, setAcierto] = useState<string | null>(null);
   const [resuelto, setResuelto] = useState(false);
-  const reloj = useReloj(TIEMPOS.nivel1, () => decir('¡Se acabó el tiempo!'));
+  const [tocado, setTocado] = useState(false);
+  const reloj = useReloj(TIEMPOS.nivel1, () => decir(VOZ.tiempo));
 
   const faltan = ORDEN_EMOS.filter((e) => !Object.values(puestas).includes(e));
   const completo = faltan.length === 0;
-  const instruccion = 'Arrastren cada emoción a la situación que la provoca.';
 
   useEffect(() => {
     if (completo && !resuelto && fase === 'juego') {
@@ -40,10 +40,12 @@ export function Nivel1({ api }: { api: Api }) {
       setPuestas({ ...puestas, [letra]: emo });
       api.sumar(turno, 'n1', 1);
       sfx.bien();
+      decir(alAzar(VOZ.bien));
       setAcierto(letra);
       window.setTimeout(() => setAcierto(null), 900);
     } else {
       sfx.mal();
+      decir(alAzar(VOZ.casi));
       setError(letra);
       window.setTimeout(() => setError(null), 600);
     }
@@ -51,13 +53,21 @@ export function Nivel1({ api }: { api: Api }) {
   };
 
   const tocarCara = (id: string) => {
+    setTocado(true);
     const e = id as Emo;
     sfx.emocion(e);
-    decir(EMOCIONES[e].nombre);
+    decir(EMOCIONES[e].dicho);
     setElegida(elegida === e ? null : e);
   };
 
-  const arrastre = useArrastre((id, destino) => intentar(id as Emo, destino), tocarCara, fase === 'juego' && !resuelto);
+  const arrastre = useArrastre(
+    (id, destino) => {
+      setTocado(true);
+      intentar(id as Emo, destino);
+    },
+    tocarCara,
+    fase === 'juego' && !resuelto,
+  );
 
   const tocarTarjeta = (letra: string, texto: string) => {
     if (elegida && !puestas[letra]) intentar(elegida, letra);
@@ -66,6 +76,7 @@ export function Nivel1({ api }: { api: Api }) {
 
   const verSoluciones = () => {
     sfx.punto();
+    decir(VOZ.n1Soluciones);
     reloj.pausar();
     setElegida(null);
     setResuelto(true);
@@ -76,19 +87,16 @@ export function Nivel1({ api }: { api: Api }) {
     <div className="pantalla nivel1">
       <Hud api={api} etiqueta={`${PARADAS[0].titulo} · ${PARADAS[0].sub}`} turno={fase === 'juego' && !resuelto ? turno : undefined} />
 
-      <div className="barra">
-        <BotonVoz texto={instruccion} />
-        <p className="barra-texto">{instruccion}</p>
-        <div className="espacio" />
+      <Guia texto={resuelto ? VOZ.n1Soluciones : VOZ.n1Guia} activa={fase === 'juego'}>
         {!resuelto && !completo && (
-          <div className="pastilla">
-            Turno <Punto e={api.equipos[turno]} i={turno} t={28} /> {api.equipos[turno].nombre}
+          <div className="pastilla turno-pastilla">
+            Turno <Punto e={api.equipos[turno]} i={turno} t={30} /> {api.equipos[turno].nombre}
           </div>
         )}
         <button className={`pastilla reloj-pastilla ${reloj.resta <= 10 ? 'apuro' : ''}`} onClick={reloj.alternar} aria-label="Pausar o seguir el reloj">
           <Icono n={reloj.activo ? 'reloj' : 'pausa'} t={26} /> {reloj.resta === 0 ? '¡Tiempo!' : mmss(reloj.resta)}
         </button>
-      </div>
+      </Guia>
 
       <div className="fichas siete">
         {SITUACIONES.map((s, i) => {
@@ -142,12 +150,12 @@ export function Nivel1({ api }: { api: Api }) {
         )}
       </div>
 
+      {fase === 'juego' && !tocado && !arrastre.arr && <ManoDemo desde={[328, 559]} hasta={[432, 398]} cara="alegria" />}
       <Flotante arr={arrastre.arr}>{arrastre.arr && <Cara emo={arrastre.arr.id as Emo} t={124} />}</Flotante>
 
       {fase === 'pres' && (
         <Presentacion
           etapa={0}
-          caras={['alegria', 'miedo', 'sorpresa']}
           alEmpezar={() => {
             setFase('juego');
             reloj.iniciar();

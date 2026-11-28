@@ -1,9 +1,9 @@
 // Piezas que se repiten en varias pantallas: barra superior, reloj,
 // calificación con estrellas, presentación de cada parada, resultados, etc.
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent as EventoPuntero, type ReactNode } from 'react';
-import { alternarMusica, alternarVoz, decir, leerAjustes, sfx, suscribir } from './audio';
-import { Cara, Estrella, Icono } from './arte';
-import { CRITERIOS, PARADAS, type Emo } from './data';
+import { alternarMusica, alternarVoz, callar, decir, decirSerie, leerAjustes, sfx, suscribir } from './audio';
+import { Cara, Estrella, Icono, Ilustracion } from './arte';
+import { CRITERIOS, PARADAS, VOZ, type Emo, type Paso } from './data';
 import { COLS, aEscena, mmss, total, type Api, type Col, type Equipo } from './juego';
 
 export const useAjustes = () => useSyncExternalStore(suscribir, leerAjustes);
@@ -52,18 +52,62 @@ export function Hud({ api, etiqueta, turno }: { api: Api; etiqueta: string; turn
   );
 }
 
-// Botón que hace que la voz lea un texto. Muestra barras mientras habla.
-export function BotonVoz({ texto, etiqueta = 'Escuchar', className = '' }: { texto: string; etiqueta?: string; className?: string }) {
-  const a = useAjustes();
+// Dibujo de un paso: 'cara:<emoción>', 'ilus:<dibujo>', 'icono:<nombre>' o 'abc'
+export function Arte({ arte, t = 120 }: { arte: string; t?: number }) {
+  const [tipo, id] = arte.split(':');
+  if (tipo === 'cara') return <Cara emo={id as Emo} t={t} />;
+  if (tipo === 'ilus') return <Ilustracion id={id} style={{ width: t }} />;
+  if (tipo === 'abc')
+    return (
+      <span className="arte-abc" style={{ height: t }}>
+        <i style={{ background: '#5CCBFF' }}>A</i>
+        <i style={{ background: '#7ADB6B' }}>B</i>
+        <i style={{ background: '#FF8FB1' }}>C</i>
+      </span>
+    );
+  if (id === 'estrella') return <Estrella t={t} />;
   return (
-    <button className={`btn blanco chico ${className}`} onClick={() => decir(texto)}>
-      <Icono n="voz" t={24} /> {etiqueta}
-      {a.hablando && (
-        <span className="barras" aria-hidden="true">
-          <i /><i /><i /><i />
+    <span className="arte-icono" style={{ width: t, height: t }}>
+      <Icono n={id} t={Math.round(t * 0.56)} />
+    </span>
+  );
+}
+
+// La guía: una carita que dice, con voz y en un globo, qué hay que hacer ahora.
+// Solo muestra una instrucción a la vez. Al tocarla, la repite.
+export function Guia({ texto, voz, cara = 'alegria', activa = true, alTocar, children }: { texto: string; voz?: string; cara?: Emo; activa?: boolean; alTocar?: () => void; children?: ReactNode }) {
+  const a = useAjustes();
+  const dicho = voz ?? texto;
+  useEffect(() => {
+    if (!activa || voz === '') return;
+    const id = window.setTimeout(() => decir(dicho), 350);
+    return () => clearTimeout(id);
+  }, [dicho, activa, voz]);
+  return (
+    <div className="guia-barra">
+      <button className="guia-globo2" onClick={() => (alTocar ? alTocar() : decir(dicho))} aria-label={`Escuchar de nuevo: ${texto}`}>
+        <Cara emo={cara} t={66} className={a.hablando ? 'habla' : ''} />
+        <span className="guia-texto" key={texto}>{texto}</span>
+        <span className="guia-oir">
+          {a.hablando ? (
+            <span className="barras" aria-hidden="true"><i /><i /><i /><i /></span>
+          ) : (
+            <Icono n="voz" t={26} />
+          )}
         </span>
-      )}
-    </button>
+      </button>
+      {children}
+    </div>
+  );
+}
+
+// Mano que muestra cómo arrastrar, hasta que alguien toca la pantalla.
+export function ManoDemo({ desde, hasta, cara }: { desde: [number, number]; hasta: [number, number]; cara: Emo }) {
+  return (
+    <div className="demo" style={{ left: desde[0], top: desde[1], ['--dx' as string]: `${hasta[0] - desde[0]}px`, ['--dy' as string]: `${hasta[1] - desde[1]}px` }} aria-hidden="true">
+      <Cara emo={cara} t={72} />
+      <span className="demo-mano"><Icono n="mano" t={40} /></span>
+    </div>
   );
 }
 
@@ -120,7 +164,7 @@ export function Reloj({ r, etiqueta, t = 148 }: { r: RelojT; etiqueta: string; t
   );
 }
 
-// Calificación de un reto creativo con los cuatro criterios (de 1 a 3 estrellas)
+// Estrellas del profe: califica un reto creativo con los cuatro criterios (de 1 a 3)
 export function Calificar({ equipo, indice, boton, alGuardar }: { equipo: Equipo; indice: number; boton: string; alGuardar: (puntos: number, originalidad: number) => void }) {
   const [v, setV] = useState<Record<string, number>>({ fluidez: 0, flexibilidad: 0, originalidad: 0, elaboracion: 0 });
   const suma = Object.values(v).reduce((a, b) => a + b, 0);
@@ -133,22 +177,24 @@ export function Calificar({ equipo, indice, boton, alGuardar }: { equipo: Equipo
   return (
     <div className="tarjeta calificar">
       <div className="calificar-cab">
-        <h2 className="tit">Puntos de creatividad</h2>
+        <h2 className="tit">Estrellas del profe</h2>
         <span className="calificar-equipo">
           <Punto e={equipo} i={indice} t={40} /> {equipo.nombre}
         </span>
       </div>
-      <p className="calificar-ayuda">El moderador toca las estrellas: de 1 a 3 en cada criterio.</p>
       {CRITERIOS.map((c) => (
         <div className="criterio" key={c.id}>
           <div>
-            <div className="tit criterio-nombre">{c.nombre}</div>
-            <div className="criterio-nivel">{v[c.id] ? c.niveles[v[c.id] - 1] : 'Sin calificar'}</div>
+            <div className="tit criterio-nombre">{c.pregunta}</div>
+            <div className="criterio-nivel">
+              {c.nombre}
+              {v[c.id] ? ` · ${c.niveles[v[c.id] - 1]}` : ''}
+            </div>
           </div>
           <div className="estrellas">
             {[1, 2, 3].map((n) => (
               <button key={n} className={`estrella-btn ${v[c.id] >= n ? 'llena' : ''}`} onClick={() => tocar(c.id, n)} aria-label={`${c.nombre}: ${n} de 3`}>
-                <Estrella t={48} llena={v[c.id] >= n} />
+                <Estrella t={50} llena={v[c.id] >= n} />
               </button>
             ))}
           </div>
@@ -156,7 +202,7 @@ export function Calificar({ equipo, indice, boton, alGuardar }: { equipo: Equipo
       ))}
       <div className="calificar-pie">
         <div className="tit calificar-suma">
-          <b key={suma} className="salta">{suma}</b> de 12 puntos
+          <b key={suma} className="salta">{suma}</b> de 12
         </div>
         <button className="btn" onClick={() => { sfx.punto(); alGuardar(suma, v.originalidad); }}>
           {boton}
@@ -166,32 +212,52 @@ export function Calificar({ equipo, indice, boton, alGuardar }: { equipo: Equipo
   );
 }
 
-// Pantalla que presenta cada parada antes de jugarla
-export function Presentacion({ etapa, caras, alEmpezar }: { etapa: number; caras: Emo[]; alEmpezar: () => void }) {
+// Antes de cada parada: "cómo se juega" en tres pasos con dibujo.
+// La voz los lee uno por uno y cada paso se ilumina mientras se lee.
+export function Presentacion({ etapa, alEmpezar }: { etapa: number; alEmpezar: () => void }) {
   const p = PARADAS[etapa];
-  const texto = `${p.titulo}. ${p.sub}. ${p.descripcion}`;
+  const [leyendo, setLeyendo] = useState(-1);
+  const [listo, setListo] = useState(false);
+
+  const leer = () => {
+    setListo(false);
+    decirSerie(
+      [
+        { texto: p.dicho, alEmpezar: () => setLeyendo(-1) },
+        ...p.pasos.map((x: Paso, i: number) => ({ texto: x.texto, alEmpezar: () => setLeyendo(i) })),
+      ],
+      () => {
+        setLeyendo(-1);
+        setListo(true);
+      },
+    );
+  };
+
   useEffect(() => {
-    const id = window.setTimeout(() => decir(texto), 600);
+    const id = window.setTimeout(leer, 600);
     return () => clearTimeout(id);
-  }, [texto]);
+  }, [etapa]); // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
     <div className="capa presentacion">
       <div className="tarjeta presentacion-caja">
-        <div className="presentacion-caras">
-          {caras.map((e, i) => (
-            <Cara key={e} emo={e} t={92} className="flota" style={{ animationDelay: `${i * 0.2}s` }} />
-          ))}
-        </div>
         <div className="hud-etiqueta">{p.titulo}</div>
         <h1 className="tit presentacion-titulo">{p.sub}</h1>
-        <p className="presentacion-texto">{p.descripcion}</p>
-        <div className="pastilla amarilla">
-          <Icono n="reloj" t={22} /> {p.tiempo}
+        <div className="pasos-como">
+          {p.pasos.map((x, i) => (
+            <button key={i} className={`paso-como ${leyendo === i ? 'leyendo' : ''}`} style={{ animationDelay: `${0.2 + i * 0.15}s` }} onClick={() => { setLeyendo(i); decir(x.texto); }}>
+              <span className="paso-como-num">{i + 1}</span>
+              <Arte arte={x.arte} t={118} />
+              <span className="paso-como-texto">{x.texto}</span>
+            </button>
+          ))}
         </div>
         <div className="fila">
-          <BotonVoz texto={texto} />
-          <button className="btn pulso" onClick={() => { sfx.bien(); alEmpezar(); }}>
-            <Icono n="jugar" t={28} /> ¡Empezar!
+          <button className="btn blanco chico" onClick={leer}>
+            <Icono n="voz" t={24} /> Escuchar otra vez
+          </button>
+          <button className={`btn grande ${listo ? 'pulso' : ''}`} onClick={() => { callar(); sfx.bien(); alEmpezar(); }}>
+            <Icono n="jugar" t={32} /> ¡Empezar!
           </button>
         </div>
       </div>
@@ -203,7 +269,7 @@ export function Presentacion({ etapa, caras, alEmpezar }: { etapa: number; caras
 export function Resultado({ api, cols, boton = 'Volver al mapa' }: { api: Api; cols: Col[]; boton?: string }) {
   useEffect(() => {
     sfx.fanfarria();
-    const id = window.setTimeout(() => decir('¡Muy bien, exploradores!'), 900);
+    const id = window.setTimeout(() => decir(VOZ.resultado), 900);
     return () => clearTimeout(id);
   }, []);
   return (

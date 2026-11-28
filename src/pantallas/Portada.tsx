@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { decir, sfx } from '../audio';
 import { Cara, Icono } from '../arte';
-import { EMOCIONES, ORDEN_EMOS, TEXTOS, type Emo } from '../data';
+import { EMOCIONES, ORDEN_EMOS, TEXTOS, VOZ, type Emo } from '../data';
 import { Controles } from '../piezas';
 
 const COLORES_LETRA = ['#FFC93C', '#6E9BFF', '#FF6B6B', '#5CC86A', '#FF8FB1', '#1FC8B0', '#FFC93C', '#FF8FB1', '#6E9BFF'];
@@ -15,13 +15,13 @@ export function Portada({ entra, hayGuardado, alEmpezar, alContinuar }: { entra:
     if (!entra) return;
     const ids: number[] = [];
     TEXTOS.titulo2.split('').forEach((_, i) => ids.push(window.setTimeout(() => sfx.pop(i), 1500 + i * 80)));
-    ids.push(window.setTimeout(() => decir(TEXTOS.bienvenida), 3300));
+    ids.push(window.setTimeout(() => decir(VOZ.bienvenida), 3300));
     return () => ids.forEach(clearTimeout);
   }, [entra]);
 
   const tocarCara = (e: Emo) => {
     sfx.emocion(e);
-    decir(EMOCIONES[e].nombre);
+    decir(EMOCIONES[e].dicho);
     setSalta(e);
     window.setTimeout(() => setSalta((x) => (x === e ? null : x)), 700);
   };

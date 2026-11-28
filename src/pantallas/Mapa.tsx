@@ -2,7 +2,7 @@
 import { useEffect } from 'react';
 import { decir, sfx } from '../audio';
 import { Cara, Icono, Ilustracion } from '../arte';
-import { PARADAS, type Emo } from '../data';
+import { PARADAS, VOZ, type Emo } from '../data';
 import type { Api } from '../juego';
 import { Hud } from '../piezas';
 
@@ -21,7 +21,7 @@ const SITIOS: { x: number; y: number; cara?: Emo; arte?: string }[] = [
 export function Mapa({ api, alJugar }: { api: Api; alJugar: (etapa: number) => void }) {
   const avance = api.avance;
   const fin = avance >= PARADAS.length;
-  const guia = fin ? '¡Lo lograron! Vamos a celebrar la misión cumplida.' : PARADAS[avance].guia;
+  const guia = fin ? VOZ.mapaFin : PARADAS[avance].guia;
 
   useEffect(() => {
     const id = window.setTimeout(() => decir(guia), 700);

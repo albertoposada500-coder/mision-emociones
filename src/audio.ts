@@ -1,6 +1,7 @@
 // Sonido del juego: efectos y música hechos con Web Audio (sin archivos)
 // y voz con la síntesis de voz del navegador.
 import type { Emo } from './data';
+import VOCES from './voces.json';
 
 interface Ajustes {
   musica: boolean;
@@ -234,6 +235,28 @@ export function alternarMusica() {
 }
 
 // ── Voz ──
+// Las frases del juego están grabadas con una voz femenina en public/voz.
+// Si una frase no tiene grabación (por ejemplo, porque se cambió el texto),
+// se lee con la voz del navegador para que el juego no se quede callado.
+const GRABADAS = VOCES as Record<string, string>;
+const cargadas = new Map<string, Promise<AudioBuffer | null>>();
+let fuente: AudioBufferSourceNode | null = null;
+let turnoVoz = 0; // cambia cada vez que se interrumpe la voz
+
+function cargar(archivo: string): Promise<AudioBuffer | null> {
+  if (!ctx) return Promise.resolve(null);
+  let p = cargadas.get(archivo);
+  if (!p) {
+    const c = ctx;
+    p = fetch(`/voz/${archivo}`)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error('sin archivo'))))
+      .then((b) => c.decodeAudioData(b))
+      .catch(() => null);
+    cargadas.set(archivo, p);
+  }
+  return p;
+}
+
 const sintesis: SpeechSynthesis | null = typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null;
 let voces: SpeechSynthesisVoice[] = [];
 const cargarVoces = () => {
@@ -244,44 +267,104 @@ if (sintesis) {
   sintesis.addEventListener?.('voiceschanged', cargarVoces);
 }
 
-function elegirVoz(): SpeechSynthesisVoice | null {
+function vozNavegador(): SpeechSynthesisVoice | null {
   const es = voces.filter((v) => v.lang.toLowerCase().startsWith('es'));
-  for (const p of ['es-co', 'es-mx', 'es-us', 'es-419', 'es-es']) {
-    const v = es.find((x) => x.lang.toLowerCase().replace('_', '-') === p);
-    if (v) return v;
-  }
-  return es[0] ?? null;
+  const mujer = es.find((v) => /sabina|dalia|paulina|m[oó]nica|helena|elvira|salom|google/i.test(v.name));
+  return mujer ?? es[0] ?? null;
 }
 
-// La voz lee frase por frase: algunos navegadores cortan los textos largos.
-export function decir(texto: string) {
-  if (!sintesis || !ajustes.voz) return;
-  sintesis.cancel();
-  const frases = (texto.match(/[^.!?…]+[.!?…]*/g) ?? [texto]).map((f) => f.trim()).filter(Boolean);
-  const v = elegirVoz();
-  frases.forEach((frase, i) => {
-    const u = new SpeechSynthesisUtterance(frase);
+// Reproduce una frase y avisa cuando termina.
+function reproducir(texto: string, mio: number): Promise<void> {
+  return new Promise((listo) => {
+    const espera = () => window.setTimeout(listo, 500 + texto.length * 55);
+    if (!ajustes.voz) {
+      espera(); // sin voz, los pasos avanzan igual
+      return;
+    }
+    const archivo = GRABADAS[texto.trim()];
+    if (archivo && ctx && salida) {
+      void cargar(archivo).then((buf) => {
+        if (mio !== turnoVoz) return;
+        if (!buf || !ctx) {
+          espera();
+          return;
+        }
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(ctx.destination);
+        src.onended = () => {
+          if (fuente === src) fuente = null;
+          listo();
+        };
+        fuente = src;
+        src.start();
+      });
+      return;
+    }
+    if (!archivo) console.warn('Frase sin grabación:', texto);
+    if (!sintesis) {
+      espera();
+      return;
+    }
+    const u = new SpeechSynthesisUtterance(texto);
+    const v = vozNavegador();
     if (v) u.voice = v;
     u.lang = v?.lang ?? 'es-MX';
-    u.rate = 0.95;
-    u.pitch = 1.1;
-    if (i === 0) {
-      u.onstart = () => {
-        cambiar({ hablando: true });
-        nivelMusica();
-      };
-    }
-    if (i === frases.length - 1) {
-      u.onend = u.onerror = () => {
-        cambiar({ hablando: false });
-        nivelMusica();
-      };
-    }
+    u.rate = 1;
+    u.pitch = 1.2;
+    u.onend = u.onerror = () => listo();
     sintesis.speak(u);
   });
 }
 
+export interface PasoVoz {
+  texto: string;
+  alEmpezar?: () => void;
+}
+
+// Lee varias frases seguidas. Sirve para resaltar en pantalla lo que se va leyendo.
+export function decirSerie(pasos: PasoVoz[], alTerminar?: () => void) {
+  callar();
+  const mio = ++turnoVoz;
+  pasos.forEach((p) => {
+    const a = GRABADAS[p.texto.trim()];
+    if (a) void cargar(a);
+  });
+  if (ajustes.voz) {
+    cambiar({ hablando: true });
+    nivelMusica();
+  }
+  const seguir = (i: number) => {
+    if (mio !== turnoVoz) return;
+    if (i >= pasos.length) {
+      if (ajustes.hablando) {
+        cambiar({ hablando: false });
+        nivelMusica();
+      }
+      alTerminar?.();
+      return;
+    }
+    pasos[i].alEmpezar?.();
+    void reproducir(pasos[i].texto, mio).then(() => seguir(i + 1));
+  };
+  seguir(0);
+}
+
+export function decir(texto: string) {
+  decirSerie([{ texto }]);
+}
+
 export function callar() {
+  turnoVoz++;
+  if (fuente) {
+    fuente.onended = null;
+    try {
+      fuente.stop();
+    } catch {
+      /* ya había terminado */
+    }
+    fuente = null;
+  }
   sintesis?.cancel();
   if (ajustes.hablando) {
     cambiar({ hablando: false });
@@ -293,4 +376,3 @@ export function alternarVoz() {
   if (ajustes.voz) callar();
   cambiar({ voz: !ajustes.voz });
 }
-

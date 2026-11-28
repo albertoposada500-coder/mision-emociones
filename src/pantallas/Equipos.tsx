@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { decir, sfx } from '../audio';
 import { Icono } from '../arte';
-import { EQUIPOS_BASE, TEXTOS } from '../data';
+import { EQUIPOS_BASE, VOZ } from '../data';
 import { Controles } from '../piezas';
 
 export function Equipos({ alVolver, alListo }: { alVolver: () => void; alListo: (cantidad: number, nombres: string[]) => void }) {
@@ -10,7 +10,7 @@ export function Equipos({ alVolver, alListo }: { alVolver: () => void; alListo: 
   const [nombres, setNombres] = useState<string[]>(EQUIPOS_BASE.map((e) => e.nombre));
 
   useEffect(() => {
-    const id = window.setTimeout(() => decir(TEXTOS.equipos), 500);
+    const id = window.setTimeout(() => decir(VOZ.equipos), 500);
     return () => clearTimeout(id);
   }, []);
 

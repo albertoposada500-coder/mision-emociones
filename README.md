@@ -25,11 +25,14 @@ Es un proyecto de Vite: Vercel lo detecta solo. Comando de compilación `npm run
 - `src/data.ts`: todo el contenido (emociones, situaciones, preguntas, herramientas, rúbrica, tiempos y textos).
 - `src/arte.tsx`: las ilustraciones en vector (caras, situaciones y herramientas).
 - `src/audio.ts`: efectos de sonido, música y voz.
+- `public/voz/`: las grabaciones de la voz.
 - `src/pantallas/`: una pantalla por archivo.
 - `src/styles.css`: colores, tamaños y animaciones.
 
 ## Sonido y voz
 
-- Los efectos y la música se generan en el navegador; no hay archivos de audio.
-- La voz usa la voz en español que tenga instalada el dispositivo, así que suena distinto en cada equipo.
+- Los efectos y la música se generan en el navegador; no hay archivos para ellos.
+- La voz es una voz femenina grabada: un archivo por frase en `public/voz` (la lista está en `src/voces.json`).
+- Si cambias una frase hablada en `src/data.ts`, esa frase se queda sin grabación y el juego la lee con la voz
+  del navegador hasta que se vuelva a grabar.
 - El navegador solo deja sonar después del primer toque: por eso la intro empieza con un botón.

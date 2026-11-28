@@ -2,9 +2,9 @@
 import { useEffect, useState } from 'react';
 import { decir, sfx } from '../audio';
 import { Cara, Estrella, Icono, Ilustracion } from '../arte';
-import { EMOCIONES, EMOS_NIVEL3, HERRAMIENTAS, PARADAS, type Emo } from '../data';
+import { EMOCIONES, EMOS_NIVEL3, HERRAMIENTAS, PARADAS, VOZ, type Emo } from '../data';
 import type { Api } from '../juego';
-import { BotonVoz, Flotante, Hud, Presentacion, Punto, Resultado, useArrastre } from '../piezas';
+import { Flotante, Guia, Hud, ManoDemo, Presentacion, Punto, Resultado, useArrastre } from '../piezas';
 
 interface Pendiente {
   emo: Emo;
@@ -21,10 +21,10 @@ export function Nivel3({ api }: { api: Api }) {
   const [elegida, setElegida] = useState<Emo | null>(null);
   const [pendiente, setPendiente] = useState<Pendiente | null>(null);
   const [acierto, setAcierto] = useState<number | null>(null);
+  const [tocado, setTocado] = useState(false);
 
   const faltan = EMOS_NIVEL3.filter((e) => puestas[e] === undefined);
   const completo = faltan.length === 0 && !pendiente;
-  const instruccion = 'Unan cada emoción con su herramienta mágica y expliquen por qué la eligieron.';
 
   useEffect(() => {
     if (completo && fase === 'juego') {
@@ -52,7 +52,7 @@ export function Nivel3({ api }: { api: Api }) {
     } else {
       sfx.pop(3);
     }
-    decir(`${EMOCIONES[emo].nombre} con ${h.texto}. ¿Por qué la eligieron?`);
+    decir(sugerida ? VOZ.n3Porque : VOZ.n3Otra);
   };
 
   const responder = (bien: boolean) => {
@@ -64,7 +64,8 @@ export function Nivel3({ api }: { api: Api }) {
       // Pareja distinta sin buena justificación: la emoción vuelve a la bandeja
       const { [pendiente.emo]: _fuera, ...resto } = puestas;
       setPuestas(resto);
-      sfx.mal();
+      sfx.soltar();
+      decir(VOZ.n3Volver);
     } else {
       sfx.clic();
     }
@@ -73,13 +74,21 @@ export function Nivel3({ api }: { api: Api }) {
   };
 
   const tocarCara = (id: string) => {
+    setTocado(true);
     const e = id as Emo;
     sfx.emocion(e);
-    decir(EMOCIONES[e].nombre);
+    decir(EMOCIONES[e].dicho);
     setElegida(elegida === e ? null : e);
   };
 
-  const arrastre = useArrastre((id, destino) => intentar(id as Emo, destino), tocarCara, fase === 'juego' && !pendiente);
+  const arrastre = useArrastre(
+    (id, destino) => {
+      setTocado(true);
+      intentar(id as Emo, destino);
+    },
+    tocarCara,
+    fase === 'juego' && !pendiente,
+  );
 
   const tocarTarjeta = (n: number, texto: string) => {
     if (elegida && !pendiente) intentar(elegida, String(n));
@@ -92,16 +101,13 @@ export function Nivel3({ api }: { api: Api }) {
     <div className="pantalla nivel3">
       <Hud api={api} etiqueta={`${PARADAS[3].titulo} · ${PARADAS[3].sub}`} turno={fase === 'juego' && !completo ? (pendiente?.equipo ?? turno) : undefined} />
 
-      <div className="barra">
-        <BotonVoz texto={instruccion} />
-        <p className="barra-texto">{instruccion}</p>
-        <div className="espacio" />
+      <Guia texto={VOZ.n3Guia} activa={fase === 'juego'}>
         {!completo && (
-          <div className="pastilla">
-            Turno <Punto e={api.equipos[pendiente?.equipo ?? turno]} i={pendiente?.equipo ?? turno} t={28} /> {api.equipos[pendiente?.equipo ?? turno].nombre}
+          <div className="pastilla turno-pastilla">
+            Turno <Punto e={api.equipos[pendiente?.equipo ?? turno]} i={pendiente?.equipo ?? turno} t={30} /> {api.equipos[pendiente?.equipo ?? turno].nombre}
           </div>
         )}
-      </div>
+      </Guia>
 
       <div className="fichas cinco">
         {HERRAMIENTAS.map((h, i) => {
@@ -134,51 +140,57 @@ export function Nivel3({ api }: { api: Api }) {
         })}
       </div>
 
-      <div className="abajo">
-        <div className="tarjeta bandeja corta">
-          <div className="bandeja-titulo">
-            <div className="tit">{faltan.length ? 'Emociones por ubicar' : '¡Todas en su lugar!'}</div>
-          </div>
-          <div className="bandeja-caras">
-            {faltan.map((e) => (
-              <div key={e} className={`suelta ${elegida === e ? 'elegida' : ''} ${arrastre.arr?.id === e ? 'oculta' : ''}`} {...arrastre.props(e)}>
-                <Cara emo={e} t={86} />
-                <span>{EMOCIONES[e].nombre}</span>
-              </div>
-            ))}
-          </div>
+      <div className="tarjeta bandeja baja">
+        <div className="bandeja-titulo">
+          <div className="tit">{faltan.length ? 'Emociones por ubicar' : '¡Todas en su lugar!'}</div>
+          {faltan.length > 0 && <div>Faltan {faltan.length} de 5</div>}
         </div>
-
-        <div className={`tarjeta justificar ${pendiente ? 'activa' : ''}`}>
-          {pendiente && hp ? (
-            <>
-              <div className="justificar-texto">
-                <Cara emo={pendiente.emo} t={56} className="flota" />
-                <p>
-                  {api.equipos[pendiente.equipo].nombre} unió <strong>{EMOCIONES[pendiente.emo].nombre}</strong> con <strong>{hp.texto}</strong>.{' '}
-                  {pendiente.sugerida ? '¡Pareja sugerida, +1 punto! ' : 'Es una pareja distinta. '}¿Explicaron bien por qué les ayuda?
-                </p>
-              </div>
-              <div className="fila izquierda">
-                <button className="btn verde chico" onClick={() => responder(true)}>
-                  <Estrella t={24} /> Sí: +1 de flexibilidad
-                </button>
-                <button className="btn blanco chico" onClick={() => responder(false)}>
-                  Todavía no
-                </button>
-              </div>
-            </>
-          ) : (
-            <p className="justificar-vacio">
-              Cada pareja sugerida suma 1 punto. Otra pareja también vale si el equipo la justifica bien, y una buena explicación suma 1 punto de flexibilidad.
-            </p>
-          )}
+        <div className="bandeja-caras">
+          {faltan.map((e) => (
+            <div key={e} className={`suelta ${elegida === e ? 'elegida' : ''} ${arrastre.arr?.id === e ? 'oculta' : ''}`} {...arrastre.props(e)}>
+              <Cara emo={e} t={96} />
+              <span>{EMOCIONES[e].nombre}</span>
+            </div>
+          ))}
         </div>
       </div>
 
+      {pendiente && hp && (
+        <div className="capa porque-capa">
+          <div className="tarjeta porque">
+            <div className="porque-pareja">
+              <div className="porque-lado">
+                <Cara emo={pendiente.emo} t={130} className="flota" />
+                <span>{EMOCIONES[pendiente.emo].nombre}</span>
+              </div>
+              <span className="porque-mas"><Icono n="mas" t={40} grosor={4} /></span>
+              <div className="porque-lado">
+                <Ilustracion id={`h${hp.n}`} style={{ width: 130 }} />
+                <span>{hp.texto}</span>
+              </div>
+            </div>
+            <div className="pastilla amarilla porque-aviso">
+              <Punto e={api.equipos[pendiente.equipo]} i={pendiente.equipo} t={30} />
+              {pendiente.sugerida ? '¡Buena pareja! +1 punto' : '¡Es otra idea!'}
+            </div>
+            <h2 className="tit">¿Por qué le ayuda?</h2>
+            <p>Cuéntenlo a todos. El profe decide.</p>
+            <div className="fila">
+              <button className="btn verde" onClick={() => responder(true)}>
+                <Estrella t={30} /> ¡Buena explicación! +1
+              </button>
+              <button className="btn blanco" onClick={() => responder(false)}>
+                {pendiente.sugerida ? 'Seguir' : 'Probar con otra'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {fase === 'juego' && !tocado && !arrastre.arr && !pendiente && <ManoDemo desde={[429, 568]} hasta={[603, 391]} cara="ira" />}
       <Flotante arr={arrastre.arr}>{arrastre.arr && <Cara emo={arrastre.arr.id as Emo} t={112} />}</Flotante>
 
-      {fase === 'pres' && <Presentacion etapa={3} caras={['ira', 'calma', 'alegria']} alEmpezar={() => setFase('juego')} />}
+      {fase === 'pres' && <Presentacion etapa={3} alEmpezar={() => setFase('juego')} />}
       {fase === 'fin' && <Resultado api={api} cols={['n3']} />}
     </div>
   );
