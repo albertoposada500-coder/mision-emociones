@@ -6,16 +6,15 @@ import { PARADAS, VOZ, type Emo } from '../data';
 import type { Api } from '../juego';
 import { Hud } from '../piezas';
 
-const CAMINO = 'M150 540 C210 400 300 350 370 350 S520 540 600 520 S760 340 830 340 S980 520 1040 500 S1160 380 1180 270';
+const CAMINO = 'M160 540 C240 400 330 360 430 360 S610 520 710 520 S870 340 970 340 S1130 380 1170 260';
 
 // Posición (centro) y dibujo de cada parada
 const SITIOS: { x: number; y: number; cara?: Emo; arte?: string }[] = [
-  { x: 150, y: 540, cara: 'alegria' },
-  { x: 370, y: 350, arte: 'h3' },
-  { x: 600, y: 520, cara: 'sorpresa' },
-  { x: 830, y: 340, arte: 'h5' },
-  { x: 1040, y: 500, arte: 'h4' },
-  { x: 1180, y: 270, arte: 'sC' },
+  { x: 160, y: 540, cara: 'alegria' },
+  { x: 430, y: 360, cara: 'sorpresa' },
+  { x: 710, y: 520, arte: 'h5' },
+  { x: 970, y: 340, arte: 'h4' },
+  { x: 1170, y: 260, arte: 'sC' },
 ];
 
 export function Mapa({ api, alJugar }: { api: Api; alJugar: (etapa: number) => void }) {
@@ -42,7 +41,7 @@ export function Mapa({ api, alJugar }: { api: Api; alJugar: (etapa: number) => v
       <svg className="camino" width="1280" height="720" viewBox="0 0 1280 720" fill="none" strokeLinecap="round" aria-hidden="true">
         <path d={CAMINO} stroke="#2A1F5C" strokeWidth="54" />
         <path d={CAMINO} stroke="#FFE9B8" strokeWidth="44" />
-        <path className="camino-hecho" d={CAMINO} stroke="#FFC93C" strokeWidth="44" pathLength={100} strokeDasharray={`${Math.min(avance, 5) * 20} 100`} />
+        <path className="camino-hecho" d={CAMINO} stroke="#FFC93C" strokeWidth="44" pathLength={100} strokeDasharray={`${(Math.min(avance, PARADAS.length) / PARADAS.length) * 100} 100`} />
         <path d={CAMINO} stroke="#FFFFFF" strokeWidth="9" strokeDasharray="2 28" />
       </svg>
 

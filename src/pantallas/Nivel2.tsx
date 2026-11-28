@@ -146,7 +146,7 @@ export function Nivel2({ api }: { api: Api }) {
 
   return (
     <div className="pantalla nivel2" style={{ background: fase === 'opcionD' ? '#FFF1C2' : emo.fondo }}>
-      <Hud api={api} etiqueta={`${PARADAS[2].titulo} · ${PARADAS[2].sub}`} turno={fase === 'pregunta' && respondiendo ? marca : undefined} />
+      <Hud api={api} etiqueta={`${PARADAS[1].titulo} · ${PARADAS[1].sub}`} turno={fase === 'pregunta' && respondiendo ? marca : undefined} />
 
       {fase !== 'opcionD' && (
         <>
@@ -267,7 +267,7 @@ export function Nivel2({ api }: { api: Api }) {
         </>
       )}
 
-      {fase === 'pres' && <Presentacion etapa={2} alEmpezar={() => setFase('pregunta')} />}
+      {fase === 'pres' && <Presentacion etapa={1} alEmpezar={() => setFase('pregunta')} />}
       {fase === 'fin' && <Resultado api={api} cols={['n2', 'd']} />}
     </div>
   );

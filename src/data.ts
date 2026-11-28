@@ -25,8 +25,6 @@ export const ORDEN_EMOS: Emo[] = ['alegria', 'tristeza', 'ira', 'miedo', 'sorpre
 // Tiempos en segundos
 export const TIEMPOS = {
   nivel1: 180, // 3 minutos
-  reto1: 300, // 5 minutos
-  presentarHabitante: 60, // 1 minuto por equipo
   prepararTeatro: 300, // 5 minutos
   actuarTeatro: 120, // 2 minutos por equipo
 };
@@ -67,23 +65,11 @@ export const PARADAS: { id: string; titulo: string; sub: string; dicho: string; 
     ],
   },
   {
-    id: 'reto1',
-    titulo: 'Reto creativo 1',
-    sub: 'Inventa un habitante',
-    dicho: '¡Reto creativo! Inventa un habitante.',
-    guia: '¡Muy bien! Ahora inventen un nuevo habitante de Emocionlandia.',
-    pasos: [
-      { arte: 'cara:sorpresa', texto: 'Inventen un habitante nuevo.' },
-      { arte: 'ilus:h3', texto: 'Dibújenlo en su hoja.' },
-      { arte: 'icono:estrella', texto: '¡Muéstrenlo y ganen estrellas!' },
-    ],
-  },
-  {
     id: 'nivel2',
     titulo: 'Nivel 2',
     sub: '¿Qué harías tú?',
     dicho: '¡Nivel dos! ¿Qué harías tú?',
-    guia: '¡Qué creativos! La próxima parada es el nivel dos.',
+    guia: '¡Muy bien! La próxima parada es el nivel dos.',
     pasos: [
       { arte: 'icono:voz', texto: 'Escuchen la historia.' },
       { arte: 'abc', texto: 'Toquen la mejor idea.' },
@@ -109,9 +95,9 @@ export const PARADAS: { id: string; titulo: string; sub: string; dicho: string; 
     dicho: '¡Reto final! El teatro de las emociones.',
     guia: '¡Última parada! El teatro de las emociones los espera.',
     pasos: [
-      { arte: 'ilus:h3', texto: 'Preparen una historia con su habitante.' },
-      { arte: 'ilus:h4', texto: 'Actúenla para todos.' },
-      { arte: 'icono:estrella', texto: '¡Ganen estrellas y aplausos!' },
+      { arte: 'cara:sorpresa', texto: 'Elijan una carita.' },
+      { arte: 'ilus:h5', texto: 'Elijan una herramienta mágica.' },
+      { arte: 'ilus:h4', texto: '¡Actúen una historia para todos!' },
     ],
   },
 ];
@@ -125,15 +111,6 @@ export const SITUACIONES: { letra: string; texto: string; emo: Emo }[] = [
   { letra: 'E', texto: 'Tu mejor amigo se muda de ciudad', emo: 'tristeza' },
   { letra: 'F', texto: 'Respiras profundo bajo un árbol', emo: 'calma' },
   { letra: 'G', texto: 'Oyes un ruido extraño en la noche', emo: 'miedo' },
-];
-
-// Reto creativo 1: una pregunta a la vez
-export const RETO1_PASOS: { titulo: string; voz: string; arte: 'nombre' | 'caras' | 'formas' | 'poder' | 'dibujo' }[] = [
-  { titulo: '¿Cómo se llama?', voz: 'Primero, pónganle un nombre a su habitante.', arte: 'nombre' },
-  { titulo: '¿Qué emoción siente?', voz: '¿Qué emoción siente su habitante?', arte: 'caras' },
-  { titulo: '¿Cómo se ve?', voz: '¿Qué forma tiene? ¿De qué color es? ¿Qué gesto hace?', arte: 'formas' },
-  { titulo: '¿Cuál es su poder?', voz: '¿Cuál es su poder creativo? ¿Qué sabe hacer?', arte: 'poder' },
-  { titulo: '¡A dibujar!', voz: '¡Ahora dibújenlo en su hoja!', arte: 'dibujo' },
 ];
 
 // Nivel 2 · Tabla 4 del documento (opciones tomadas de la presentación de Canva)
@@ -208,9 +185,9 @@ export const CRITERIOS = [
 
 // Reto final: lo que debe tener la historia
 export const TEATRO: Paso[] = [
-  { arte: 'ilus:h3', texto: 'Su habitante' },
-  { arte: 'cara:sorpresa', texto: 'siente una emoción' },
-  { arte: 'ilus:h5', texto: 'y usa una herramienta mágica' },
+  { arte: 'cara:sorpresa', texto: '1. Una carita que siente algo' },
+  { arte: 'ilus:h5', texto: '2. Una herramienta que le ayuda' },
+  { arte: 'ilus:h4', texto: '3. ¡Actúenlo!' },
 ];
 
 // Cierre y reflexión
@@ -236,14 +213,6 @@ export const VOZ = {
   n1Guia: 'Arrastren cada carita hasta su dibujo.',
   n1Soluciones: 'Así va cada emoción con su dibujo.',
 
-  // Reto creativo 1
-  r1Mostrar: [
-    'Equipo uno, ¡muestren su habitante!',
-    'Equipo dos, ¡muestren su habitante!',
-    'Equipo tres, ¡muestren su habitante!',
-    'Equipo cuatro, ¡muestren su habitante!',
-  ],
-
   // Nivel 2
   n2Escuchar: 'Escuchen la historia.',
   n2Elegir: [
@@ -262,7 +231,7 @@ export const VOZ = {
   n3Volver: 'Prueben con otra herramienta.',
 
   // Reto final
-  rfGuia: 'Preparen una historia corta. Su habitante siente una emoción y usa una herramienta mágica.',
+  rfGuia: 'Elijan una carita y una herramienta mágica. ¡Luego actúen una historia corta!',
   rfEscena: ['¡Al escenario, equipo uno!', '¡Al escenario, equipo dos!', '¡Al escenario, equipo tres!', '¡Al escenario, equipo cuatro!'],
   rfAplauso: '¡Un aplauso para el equipo!',
 
@@ -286,7 +255,6 @@ export function frasesGrabadas(): string[] {
     p.pasos.forEach((s) => todo.push(s.texto));
   });
   SITUACIONES.forEach((s) => todo.push(s.texto));
-  RETO1_PASOS.forEach((p) => todo.push(p.voz));
   PREGUNTAS.forEach((p) => {
     todo.push(p.texto);
     p.opciones.forEach((o, i) => todo.push(leerOpcion(i, o)));

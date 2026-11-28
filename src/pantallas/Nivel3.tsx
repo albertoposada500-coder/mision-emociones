@@ -99,7 +99,7 @@ export function Nivel3({ api }: { api: Api }) {
 
   return (
     <div className="pantalla nivel3">
-      <Hud api={api} etiqueta={`${PARADAS[3].titulo} · ${PARADAS[3].sub}`} turno={fase === 'juego' && !completo ? (pendiente?.equipo ?? turno) : undefined} />
+      <Hud api={api} etiqueta={`${PARADAS[2].titulo} · ${PARADAS[2].sub}`} turno={fase === 'juego' && !completo ? (pendiente?.equipo ?? turno) : undefined} />
 
       <Guia texto={VOZ.n3Guia} activa={fase === 'juego'}>
         {!completo && (
@@ -190,7 +190,7 @@ export function Nivel3({ api }: { api: Api }) {
       {fase === 'juego' && !tocado && !arrastre.arr && !pendiente && <ManoDemo desde={[429, 568]} hasta={[603, 391]} cara="ira" />}
       <Flotante arr={arrastre.arr}>{arrastre.arr && <Cara emo={arrastre.arr.id as Emo} t={112} />}</Flotante>
 
-      {fase === 'pres' && <Presentacion etapa={3} alEmpezar={() => setFase('juego')} />}
+      {fase === 'pres' && <Presentacion etapa={2} alEmpezar={() => setFase('juego')} />}
       {fase === 'fin' && <Resultado api={api} cols={['n3']} />}
     </div>
   );

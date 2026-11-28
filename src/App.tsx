@@ -8,14 +8,13 @@ import { Portada } from './pantallas/Portada';
 import { Equipos } from './pantallas/Equipos';
 import { Mapa } from './pantallas/Mapa';
 import { Nivel1 } from './pantallas/Nivel1';
-import { Reto1 } from './pantallas/Reto1';
 import { Nivel2 } from './pantallas/Nivel2';
 import { Nivel3 } from './pantallas/Nivel3';
 import { RetoFinal } from './pantallas/RetoFinal';
 import { Cierre } from './pantallas/Cierre';
 
 // Paradas del mapa, en orden
-const ETAPAS: Pantalla[] = ['nivel1', 'reto1', 'nivel2', 'nivel3', 'retoFinal'];
+const ETAPAS: Pantalla[] = ['nivel1', 'nivel2', 'nivel3', 'retoFinal'];
 
 // Color de fondo de cada pantalla (también pinta los bordes de la ventana)
 const FONDOS: Record<Pantalla, string> = {
@@ -23,7 +22,6 @@ const FONDOS: Record<Pantalla, string> = {
   equipos: '#EDE7FF',
   mapa: '#A6E8A0',
   nivel1: '#E9E1FF',
-  reto1: '#FFE7A0',
   nivel2: '#FFD6D0',
   nivel3: '#CFF3E8',
   retoFinal: '#3A2A7E',
@@ -88,7 +86,7 @@ export default function App() {
       equipos: j.equipos.map((e) => ({
         ...e,
         puntos: { ...e.puntos, ...Object.fromEntries(COLS_ETAPA[i].map((c) => [c, 0])) },
-        orig: i === 1 ? { ...e.orig, r1: 0 } : i === 4 ? { ...e.orig, rf: 0 } : e.orig,
+        orig: ETAPAS[i] === 'retoFinal' ? { rf: 0 } : e.orig,
       })),
     }));
     setVuelta((v) => v + 1);
@@ -107,7 +105,7 @@ export default function App() {
             : {
                 ...e,
                 puntos: { ...e.puntos, [col]: e.puntos[col] + n },
-                orig: col === 'r1' || col === 'rf' ? { ...e.orig, [col]: e.orig[col] + orig } : e.orig,
+                orig: col === 'rf' ? { rf: e.orig.rf + orig } : e.orig,
               },
         ),
       })),
@@ -157,9 +155,6 @@ export default function App() {
       break;
     case 'nivel1':
       vista = <Nivel1 key={vuelta} api={api} />;
-      break;
-    case 'reto1':
-      vista = <Reto1 key={vuelta} api={api} />;
       break;
     case 'nivel2':
       vista = <Nivel2 key={vuelta} api={api} />;

@@ -36,11 +36,11 @@ export function RetoFinal({ api }: { api: Api }) {
       <div className="teatro-piso" />
       <div className="telon izq" />
       <div className="telon der" />
-      <Hud api={api} etiqueta={`${PARADAS[4].titulo} · ${PARADAS[4].sub}`} turno={fase === 'actuar' || fase === 'calificar' ? equipo : undefined} />
+      <Hud api={api} etiqueta={`${PARADAS[3].titulo} · ${PARADAS[3].sub}`} turno={fase === 'actuar' || fase === 'calificar' ? equipo : undefined} />
 
       {(fase === 'pres' || fase === 'preparar') && (
         <div className="teatro-centro">
-          <Guia texto="Preparen una historia corta." voz={VOZ.rfGuia} activa={fase === 'preparar'} />
+          <Guia texto="Elijan una carita y una herramienta. ¡Luego actúen!" voz={VOZ.rfGuia} activa={fase === 'preparar'} />
           <div className="teatro-fila">
             <Reloj r={preparar} etiqueta="para preparar" t={176} />
             <div className="teatro-pasos">
@@ -106,7 +106,7 @@ export function RetoFinal({ api }: { api: Api }) {
 
       {fase === 'pres' && (
         <Presentacion
-          etapa={4}
+          etapa={3}
           alEmpezar={() => {
             setFase('preparar');
             preparar.iniciar();
